@@ -1,15 +1,10 @@
 package com.example.billdesk.repository;
 
-import java.util.Optional;
-
+import com.example.billdesk.entity.Transaction;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.example.billdesk.entity.Transaction;
-import java.util.List;
-
+import java.util.Optional;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
-	
-	Optional<Transaction> findByTransactionId(String transactionId);
-
+    Optional<Transaction> findByPrn(String prn);
 }
