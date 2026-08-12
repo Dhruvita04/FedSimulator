@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>FedNet Net Banking</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body class="bank-body">
+
+<div class="bank-container">
+
+    <div class="bank-logo">
+        <div class="bank-symbol">F</div>
+        <div>
+            <strong>FEDNET</strong>
+            <span>Federal Bank</span>
+        </div>
+    </div>
+
+    <div class="bank-card">
+
+        <div class="secure-label">
+            🔒 Secure Net Banking
+        </div>
+
+        <h1>Net Banking Login</h1>
+
+        <div class="transaction-summary">
+
+            <div>
+                <span>Merchant</span>
+                <strong id="merchant">SHOPNOW</strong>
+            </div>
+
+            <div>
+                <span>Amount</span>
+                <strong id="bankAmount">₹0.00</strong>
+            </div>
+
+            <div>
+                <span>Transaction</span>
+                <strong id="bankPrn">-</strong>
+            </div>
+
+        </div>
+
+        <label>Customer ID</label>
+
+        <input
+            id="customerId"
+            type="text"
+            placeholder="Enter customer ID"
+            value="demo"
+        >
+
+        <label>Password</label>
+
+        <input
+            id="password"
+            type="password"
+            placeholder="Enter password"
+            value="demo"
+        >
+
+        <button
+            class="bank-button"
+            onclick="bankLogin()"
+        >
+            Login & Pay
+        </button>
+
+        <p class="simulator-note">
+            This is a simulated Federal Bank environment.
+        </p>
+
+        <div id="bankError" class="error hidden"></div>
+
+    </div>
+
+</div>
+
+<script src="/js/app.js"></script>
+
+</body>
+</html>

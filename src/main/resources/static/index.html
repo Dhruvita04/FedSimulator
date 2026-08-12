@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopNow - Premium Headphones</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="logo">SHOP<span>NOW</span></div>
+    <div class="cart">🛒</div>
+</header>
+
+<main class="product-page">
+
+    <section class="product-card">
+
+        <div class="product-image">
+            🎧
+        </div>
+
+        <div class="product-info">
+
+            <span class="badge">BEST SELLER</span>
+
+            <h1>Premium Wireless Headphones</h1>
+
+            <p class="description">
+                Premium noise cancellation wireless headphones
+                with high-quality sound and 30-hour battery life.
+            </p>
+
+            <div class="price">
+                ₹2,499
+            </div>
+
+            <div class="quantity">
+                <label>Quantity</label>
+
+                <div class="quantity-control">
+                    <button onclick="changeQuantity(-1)">−</button>
+                    <span id="quantity">1</span>
+                    <button onclick="changeQuantity(1)">+</button>
+                </div>
+            </div>
+
+            <button class="primary-button" onclick="buyNow()">
+                Buy Now
+            </button>
+
+            <div class="secure">
+                🔒 Secure payment powered by FedNet Simulator
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+<script src="/js/app.js"></script>
+
+</body>
+</html>
