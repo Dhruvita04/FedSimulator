@@ -10,20 +10,11 @@ public class VerificationRequestDto {
     @JsonProperty("PRN")
     private String PRN;
 
-
-
     @JsonProperty("RU")
     private String RU;
 
-    /*
-     * Internal security values.
-     * Do not deserialize/serialize through JSON.
-     */
-    
-
     @JsonProperty("iv")
     private String iv;
-
 
 
     public String getPRN() {
@@ -32,10 +23,7 @@ public class VerificationRequestDto {
 
     public void setPRN(String PRN) {
         this.PRN = PRN;
-    }
-
-   
-
+    } 
 
     public String getRU() {
         return RU;
@@ -44,7 +32,6 @@ public class VerificationRequestDto {
     public void setRU(String RU) {
         this.RU = RU;
     }
-
 
     @JsonIgnore
     public String getIv() {

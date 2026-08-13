@@ -16,7 +16,6 @@ public class HmacController {
     @PostMapping("/payment-request")
     public Map<String, String> paymentRequestHmac(@Valid @RequestBody PaymentRequestHmacDto req) {
 
-        // Build pipe-separated input1 per doc: with/without ACC_NO
         String input1 = (req.getACC_NO() != null && !req.getACC_NO().isBlank())
                 ? String.join("|", req.getPID(), req.getPRN(), req.getITC(), req.getACC_NO(), req.getAMT())
                 : String.join("|", req.getPID(), req.getPRN(), req.getITC(), req.getAMT());

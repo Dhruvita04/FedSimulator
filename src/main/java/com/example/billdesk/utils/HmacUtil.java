@@ -10,11 +10,7 @@ public class HmacUtil {
 
     private static final String ALGO = "HmacSHA256";
 
-    /**
-     * Computes HMAC-SHA256 of the input string using the given secret key.
-     * Both input and key are treated as raw UTF-8 strings (key is NOT hex-decoded).
-     * Returns lowercase hex string.
-     */
+    
     public static String calculateHmac(String data, String secretKey) {
         try {
             Mac mac = Mac.getInstance(ALGO);

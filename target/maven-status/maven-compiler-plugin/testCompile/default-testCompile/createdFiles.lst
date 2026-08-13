@@ -1,2 +1,7 @@
-com\example\billdesk\repository\TransactionRepositoryTest.class
+com\example\billdesk\controller\MerchantControllerTest.class
+com\example\billdesk\controller\PgControllerTest.class
+com\example\billdesk\utils\QueryStringUtilTest.class
+com\example\billdesk\controller\MockBankControllerTest.class
 com\example\billdesk\FednetSimulatorApplicationTests.class
+com\example\billdesk\utils\HmacUtilTest.class
+com\example\billdesk\utils\AesGcmUtilTest.class

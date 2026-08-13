@@ -23,23 +23,56 @@ public class PaymentRequestHmacDto {
     private String key;
 
     // getters and setters
-    public String getPID() { return PID; }
-    public void setPID(String PID) { this.PID = PID; }
+    
+	public String getPID() {
+		return PID;
+	}
 
-    public String getPRN() { return PRN; }
-    public void setPRN(String PRN) { this.PRN = PRN; }
+	public void setPID(String pID) {
+		PID = pID;
+	}
 
-    public String getITC() { return ITC; }
-    public void setITC(String ITC) { this.ITC = ITC; }
+	public String getPRN() {
+		return PRN;
+	}
 
-    public String getAMT() { return AMT; }
-    public void setAMT(String AMT) { this.AMT = AMT; }
+	public void setPRN(String pRN) {
+		PRN = pRN;
+	}
 
-    public String getACC_NO() { return ACC_NO; }
-    public void setACC_NO(String ACC_NO) { this.ACC_NO = ACC_NO; }
+	public String getITC() {
+		return ITC;
+	}
 
-    public String getKey() { return key; }
-    public void setKey(String key) { this.key = key; }
+	public void setITC(String iTC) {
+		ITC = iTC;
+	}
+
+	public String getAMT() {
+		return AMT;
+	}
+
+	public void setAMT(String aMT) {
+		AMT = aMT;
+	}
+
+	public String getACC_NO() {
+		return ACC_NO;
+	}
+
+	public void setACC_NO(String aCC_NO) {
+		ACC_NO = aCC_NO;
+	}
+
+	public String getKey() {
+		return key;
+	}
+
+	public void setKey(String key) {
+		this.key = key;
+	}
+	
+
 	@Override
 	public String toString() {
 		return "PaymentRequestHmacDto [PID=" + PID + ", PRN=" + PRN + ", ITC=" + ITC + ", AMT=" + AMT + ", ACC_NO="

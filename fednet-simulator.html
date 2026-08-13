@@ -1,0 +1,3689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FedNet Payment Simulator</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Space+Grotesk:wght@500;600;700&family=Source+Serif+4:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --paper:#F7F4EE;
+    --ink:#241F19;
+    --ink-soft:#6B6255;
+    --clay:#B5654A;
+    --clay-deep:#8F4A34;
+    --line-m:#E3DBCC;
+
+    --violet:#5B3FA6;
+    --violet-deep:#453081;
+    --violet-100:#EDE7FA;
+    --bg-g:#F4F2FB;
+    --ink-g:#1C1730;
+    --ink-g-soft:#655F80;
+    --line-g:#DFD9F0;
+
+    --navy:#0C1B33;
+    --navy-2:#132C52;
+    --navy-3:#1E3E75;
+    --gold:#C9A227;
+    --gold-light:#E4C965;
+
+    --paper-b:#F2F4F7;
+    --ink-b:#10182B;
+    --ink-b-soft:#5B667E;
+    --line-b:#D9DEE7;
+
+    --success:#1D8A5D;
+    --success-100:#E4F3EA;
+
+    --danger:#C4432B;
+    --danger-bg:#FBE7E2;
+
+    --pending:#B8860B;
+    --pending-bg:#FFF6DD;
+
+    --radius:16px;
+}
+
+* {
+    box-sizing:border-box;
+}
+
+html,body {
+    margin:0;
+    padding:0;
+}
+
+body {
+    font-family:'Inter',sans-serif;
+    background:linear-gradient(180deg,#E9ECF2 0%,#DEE3EC 100%);
+    min-height:100vh;
+    padding:28px 16px 60px;
+    color:var(--ink);
+}
+
+.app {
+    width:100%;
+    max-width:600px;
+    margin:auto;
+}
+
+/* STEPPER */
+
+.stepper {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:16px 20px 12px;
+    background:var(--navy);
+    border-radius:20px 20px 0 0;
+}
+
+.step {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    flex:1;
+    position:relative;
+}
+
+.step.clickable {
+    cursor:pointer;
+}
+
+.step .dot {
+    width:26px;
+    height:26px;
+    border-radius:50%;
+    background:rgba(255,255,255,.12);
+    border:1.5px solid rgba(255,255,255,.25);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:rgba(255,255,255,.6);
+    z-index:2;
+}
+
+.step.active .dot {
+    background:var(--gold);
+    border-color:var(--gold);
+    color:var(--navy);
+    box-shadow:0 0 0 5px rgba(201,162,39,.18);
+}
+
+.step.done .dot {
+    background:var(--success);
+    border-color:var(--success);
+    color:#fff;
+}
+
+.step .label {
+    font-size:10px;
+    color:rgba(255,255,255,.45);
+    text-transform:uppercase;
+    font-weight:600;
+}
+
+.step.active .label {
+    color:var(--gold-light);
+}
+
+.step.done .label {
+    color:rgba(255,255,255,.75);
+}
+
+.step .line {
+    position:absolute;
+    top:13px;
+    left:50%;
+    width:100%;
+    height:1.5px;
+    background:rgba(255,255,255,.15);
+    z-index:1;
+}
+
+.step:first-child .line {
+    display:none;
+}
+
+.step.done .line {
+    background:var(--success);
+}
+
+/* CHROME */
+
+.chrome {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 16px;
+    background:var(--paper-b);
+    border-bottom:1px solid var(--line-b);
+}
+
+.dots {
+    display:flex;
+    gap:5px;
+}
+
+.dots span {
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    background:var(--line-b);
+}
+
+.addr {
+    flex:1;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    background:#fff;
+    border:1px solid var(--line-b);
+    border-radius:8px;
+    padding:6px 10px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-b-soft);
+    overflow:hidden;
+    white-space:nowrap;
+}
+
+.lock {
+    color:var(--success);
+}
+
+.domain-tag {
+    font-size:9px;
+    font-weight:700;
+    padding:3px 7px;
+    border-radius:5px;
+    text-transform:uppercase;
+}
+
+.tag-merchant {
+    background:#F0E1D8;
+    color:var(--clay-deep);
+}
+
+.tag-gateway {
+    background:var(--violet-100);
+    color:var(--violet);
+}
+
+.tag-bank {
+    background:var(--navy);
+    color:var(--gold-light);
+}
+
+/* SCENARIO TOGGLE + PANEL */
+
+.sim-toggle {
+    display:flex;
+    align-items:center;
+    gap:5px;
+    background:var(--navy);
+    color:var(--gold-light);
+    border:none;
+    border-radius:7px;
+    padding:6px 9px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    font-weight:600;
+    cursor:pointer;
+    flex-shrink:0;
+    white-space:nowrap;
+}
+
+.sim-toggle-bank {
+    margin-bottom:16px;
+}
+
+.sim-toggle .sim-dot {
+    width:6px;
+    height:6px;
+    border-radius:50%;
+    background:var(--success);
+}
+
+.sim-toggle .sim-dot.pending {
+    background:var(--pending);
+}
+
+.sim-toggle .sim-dot.failure {
+    background:var(--danger);
+}
+
+.sim-panel {
+    display:none;
+    background:var(--navy-2);
+    padding:18px 20px 20px;
+    border-radius:var(--radius);
+    margin-bottom:20px;
+}
+
+.sim-panel.visible {
+    display:block;
+    animation:rise .25s ease;
+}
+
+.sim-panel-head {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+}
+
+.sim-panel-title {
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:13px;
+    color:#fff;
+    display:flex;
+    align-items:center;
+    gap:7px;
+}
+
+.sim-panel-title .dot {
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:var(--gold);
+}
+
+.sim-close {
+    background:none;
+    border:none;
+    color:rgba(255,255,255,.5);
+    font-size:14px;
+    cursor:pointer;
+    line-height:1;
+    padding:2px 4px;
+}
+
+.outcome-tabs {
+    display:flex;
+    gap:7px;
+    margin-bottom:14px;
+}
+
+.outcome-tab {
+    flex:1;
+    text-align:center;
+    padding:9px 4px;
+    border-radius:9px;
+    border:1.5px solid rgba(255,255,255,.12);
+    font-size:11.5px;
+    font-weight:700;
+    color:rgba(255,255,255,.55);
+    cursor:pointer;
+    background:rgba(255,255,255,.03);
+}
+
+.outcome-tab.active[data-outcome="SUCCESS"] {
+    border-color:var(--success);
+    color:var(--success);
+    background:var(--success-100);
+}
+
+.outcome-tab.active[data-outcome="PENDING"] {
+    border-color:var(--pending);
+    color:var(--gold-light);
+    background:rgba(201,162,39,.15);
+}
+
+.outcome-tab.active[data-outcome="FAILURE"] {
+    border-color:var(--danger);
+    color:#F0A08E;
+    background:rgba(196,67,43,.15);
+}
+
+.sim-field {
+    margin-bottom:11px;
+}
+
+.sim-field label {
+    display:block;
+    font-size:10.5px;
+    color:rgba(255,255,255,.5);
+    margin-bottom:5px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:.02em;
+}
+
+.sim-field input,
+.sim-field select {
+    width:100%;
+    padding:9px 10px;
+    border-radius:8px;
+    border:1.5px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.06);
+    color:#fff;
+    font-size:13px;
+    font-family:'IBM Plex Mono',monospace;
+    outline:none;
+}
+
+.sim-field select option {
+    background:var(--navy-2);
+    color:#fff;
+}
+
+.sim-field input::placeholder {
+    color:rgba(255,255,255,.3);
+}
+
+.sim-field input:focus,
+.sim-field select:focus {
+    border-color:var(--gold);
+}
+
+.sim-row2 {
+    display:flex;
+    gap:10px;
+}
+
+.sim-row2 .sim-field {
+    flex:1;
+}
+
+.sim-actions {
+    display:flex;
+    gap:9px;
+    margin-top:16px;
+}
+
+.sim-btn {
+    flex:1;
+    border:none;
+    border-radius:10px;
+    padding:11px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+}
+
+.sim-btn-apply {
+    background:var(--gold);
+    color:var(--navy);
+}
+
+.sim-btn-reset {
+    background:rgba(255,255,255,.08);
+    color:#fff;
+}
+
+.sim-status {
+    font-size:11px;
+    margin-top:11px;
+    text-align:center;
+    color:rgba(255,255,255,.5);
+    min-height:14px;
+}
+
+.sim-status.ok {
+    color:#8FDCB2;
+}
+
+.sim-status.err {
+    color:#F0A08E;
+}
+
+/* SCREENS */
+
+.card-body {
+    background:#fff;
+    border-radius:0 0 20px 20px;
+    box-shadow:0 20px 60px -20px rgba(12,27,51,.35);
+    overflow:hidden;
+}
+
+.screen {
+    display:none;
+}
+
+.screen.visible {
+    display:block;
+    animation:rise .3s ease;
+}
+
+@keyframes rise {
+    from {
+        opacity:0;
+        transform:translateY(8px);
+    }
+
+    to {
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+/* MERCHANT */
+
+.zone-merchant {
+    background:var(--paper);
+    color:var(--ink);
+    padding:26px;
+}
+
+.brand {
+    font-family:'Fraunces',serif;
+    font-size:19px;
+    font-weight:600;
+    color:var(--ink-soft);
+}
+
+.brand span {
+    color:var(--clay);
+}
+
+.zone-merchant h1 {
+    font-family:'Fraunces',serif;
+    font-size:24px;
+    font-weight:500;
+    margin:14px 0 4px;
+}
+
+.lede {
+    color:var(--ink-soft);
+    font-size:13px;
+    margin:0 0 20px;
+}
+
+.item {
+    display:flex;
+    gap:12px;
+    align-items:center;
+    padding:12px 0;
+    border-bottom:1px solid var(--line-m);
+}
+
+.swatch {
+    width:48px;
+    height:48px;
+    border-radius:9px;
+    flex-shrink:0;
+    background:linear-gradient(135deg,#D8C6AE,#B5654A);
+}
+
+.meta {
+    flex:1;
+}
+
+.meta .n {
+    font-size:14px;
+    font-weight:600;
+}
+
+.meta .d {
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:2px;
+}
+
+.price {
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13.5px;
+}
+
+.summary {
+    background:#fff;
+    border:1px solid var(--line-m);
+    border-radius:var(--radius);
+    padding:20px;
+    margin-top:18px;
+}
+
+.s-row {
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    padding:5px 0;
+    color:var(--ink-soft);
+}
+
+.s-row .v,
+.s-total .v {
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--ink);
+}
+
+.s-total {
+    display:flex;
+    justify-content:space-between;
+    font-weight:700;
+    font-size:17px;
+    padding-top:12px;
+    margin-top:8px;
+    border-top:1px solid var(--line-m);
+}
+
+.s-total .v {
+    color:var(--clay-deep);
+}
+
+/* GATEWAY */
+
+.zone-gateway {
+    background:var(--bg-g);
+    color:var(--ink-g);
+}
+
+.g-head {
+    background:var(--violet);
+    padding:20px 26px;
+    color:#fff;
+}
+
+.g-wordmark {
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:17px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
+.g-wordmark .dot {
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:#C9F26B;
+}
+
+.g-amt-strip {
+    background:var(--violet-deep);
+    padding:14px 26px;
+    color:#fff;
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+}
+
+.g-amt-strip .amt {
+    font-family:'Space Grotesk',sans-serif;
+    font-size:22px;
+    font-weight:700;
+}
+
+.g-amt-strip .to {
+    font-size:10.5px;
+    opacity:.7;
+    text-align:right;
+}
+
+.g-body {
+    padding:22px 26px 26px;
+}
+
+.method-tabs {
+    display:flex;
+    gap:8px;
+    margin-bottom:18px;
+}
+
+.method-tab {
+    flex:1;
+    text-align:center;
+    padding:10px 4px;
+    border-radius:9px;
+    border:1.5px solid var(--line-g);
+    font-size:12px;
+    font-weight:600;
+    color:var(--ink-g-soft);
+    cursor:pointer;
+}
+
+.method-tab.active {
+    border-color:var(--violet);
+    color:var(--violet);
+    background:var(--violet-100);
+}
+
+.field {
+    margin-bottom:13px;
+}
+
+.field label {
+    display:block;
+    font-size:11.5px;
+    color:var(--ink-g-soft);
+    margin-bottom:6px;
+    font-weight:600;
+}
+
+.field input,
+.field select {
+    width:100%;
+    padding:11px 12px;
+    border-radius:9px;
+    border:1.5px solid var(--line-g);
+    font-size:14px;
+    font-family:'IBM Plex Mono',monospace;
+    outline:none;
+}
+
+.field input:focus,
+.field select:focus {
+    border-color:var(--violet);
+}
+
+.row2 {
+    display:flex;
+    gap:12px;
+}
+
+.row2 .field {
+    flex:1;
+}
+
+/* BANK (waiting screen, main window) */
+
+.zone-bank {
+    background:#fff;
+    color:var(--ink-b);
+}
+
+.b-head {
+    background:var(--navy);
+    padding:22px 26px 18px;
+    color:#fff;
+    text-align:center;
+}
+
+.crest {
+    width:44px;
+    height:44px;
+    border-radius:9px;
+    margin:0 auto 10px;
+    background:var(--gold);
+    color:var(--navy);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Source Serif 4',serif;
+    font-weight:700;
+    font-size:20px;
+}
+
+.bankname {
+    font-family:'Source Serif 4',serif;
+    font-size:18px;
+    font-weight:600;
+}
+
+.strip {
+    background:var(--navy-2);
+    padding:6px 26px;
+    color:var(--gold-light);
+    font-size:10.5px;
+    text-align:center;
+    font-family:'IBM Plex Mono',monospace;
+}
+
+.b-body {
+    padding:22px 26px 26px;
+}
+
+.detail-card {
+    background:var(--paper-b);
+    border-radius:var(--radius);
+    padding:16px 18px;
+    margin-bottom:20px;
+}
+
+.d-row {
+    display:flex;
+    justify-content:space-between;
+    padding:6px 0;
+    font-size:13px;
+}
+
+.d-row .k {
+    color:var(--ink-b-soft);
+}
+
+.d-row .v {
+    font-family:'IBM Plex Mono',monospace;
+}
+
+.bank-wait {
+    text-align:center;
+    padding:6px 4px 4px;
+}
+
+.bank-wait p.msg {
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    font-size:15px;
+    margin:0 0 6px;
+    color:var(--ink-b);
+}
+
+.bank-wait p.sub {
+    font-size:12.5px;
+    color:var(--ink-b-soft);
+    margin:0 0 20px;
+}
+
+.otp-label {
+    font-size:12px;
+    color:var(--ink-b-soft);
+    font-weight:600;
+    margin-bottom:10px;
+    display:block;
+}
+
+.otp-row {
+    display:flex;
+    gap:8px;
+    margin-bottom:8px;
+}
+
+.otp-box {
+    width:100%;
+    height:48px;
+    text-align:center;
+    font-size:19px;
+    font-family:'IBM Plex Mono',monospace;
+    border-radius:9px;
+    border:1.5px solid var(--line-b);
+    outline:none;
+}
+
+.hint {
+    font-size:11px;
+    color:var(--ink-b-soft);
+    margin-bottom:18px;
+}
+
+.hint b {
+    color:var(--ink-b);
+    font-family:'IBM Plex Mono',monospace;
+}
+
+/* BUTTONS */
+
+.btn {
+    width:100%;
+    border:none;
+    border-radius:11px;
+    padding:14px 18px;
+    font-family:'Inter',sans-serif;
+    font-size:14.5px;
+    font-weight:600;
+    cursor:pointer;
+}
+
+.btn:disabled {
+    opacity:.4;
+    cursor:not-allowed;
+}
+
+.btn-clay {
+    background:var(--clay);
+    color:#fff;
+}
+
+.btn-violet {
+    background:var(--violet);
+    color:#fff;
+}
+
+.btn-gold {
+    background:var(--gold);
+    color:var(--navy);
+}
+
+.btn-outline {
+    background:#fff;
+    color:var(--ink-b);
+    border:1.5px solid var(--line-b);
+}
+
+.fine {
+    font-size:11px;
+    color:var(--ink-soft);
+    text-align:center;
+    margin-top:12px;
+}
+
+/* VERIFY */
+
+.verify-list {
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    text-align:left;
+    margin-top:22px;
+}
+
+.verify-item {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    opacity:.3;
+    transition:opacity .3s;
+}
+
+.verify-item.active {
+    opacity:1;
+}
+
+.verify-item .icon {
+    width:24px;
+    height:24px;
+    border-radius:50%;
+    border:1.5px solid var(--line-g);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:transparent;
+    flex-shrink:0;
+}
+
+.verify-item.active .icon {
+    border-color:var(--success);
+    background:var(--success);
+    color:#fff;
+}
+
+.verify-item .txt {
+    font-size:13px;
+}
+
+.verify-item .sub {
+    font-size:10.5px;
+    color:var(--ink-g-soft);
+    font-family:'IBM Plex Mono',monospace;
+    margin-top:2px;
+}
+
+.spinner {
+    width:32px;
+    height:32px;
+    border-radius:50%;
+    margin:4px auto 16px;
+    border:3px solid var(--line-g);
+    border-top-color:var(--violet);
+    animation:spin .8s linear infinite;
+}
+
+.spinner.spinner-b {
+    border:3px solid var(--line-b);
+    border-top-color:var(--navy-3);
+}
+
+@keyframes spin {
+    to {
+        transform:rotate(360deg);
+    }
+}
+
+/* RECEIPT */
+
+.receipt {
+    background:#fff;
+    border-radius:var(--radius);
+    padding:18px 20px;
+    text-align:left;
+    margin:18px 0;
+    border:1px solid var(--line-m);
+}
+
+.r-row {
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    padding:6px 0;
+    border-bottom:1px dashed var(--line-m);
+    gap:10px;
+}
+
+.r-row:last-child {
+    border-bottom:none;
+}
+
+.r-row .k {
+    color:var(--ink-soft);
+}
+
+.r-row .v {
+    font-family:'IBM Plex Mono',monospace;
+    text-align:right;
+}
+
+.confirm-icon {
+    width:56px;
+    height:56px;
+    border-radius:50%;
+    margin:0 auto 14px;
+    background:var(--success-100);
+    color:var(--success);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:26px;
+}
+
+/* STATUS */
+
+.status-banner {
+    display:none;
+    font-size:12px;
+    padding:10px 12px;
+    border-radius:9px;
+    margin-bottom:14px;
+}
+
+.status-banner.error {
+    display:block;
+    background:var(--danger-bg);
+    color:#8F3320;
+}
+
+.status-banner.pending {
+    display:block;
+    background:#FFF6DD;
+    color:#7A5B00;
+}
+
+.status-banner.info {
+    display:block;
+    background:var(--violet-100);
+    color:var(--violet-deep);
+}
+
+@media(max-width:480px) {
+    body {
+        padding:10px 6px 30px;
+    }
+
+    .zone-merchant,
+    .g-body,
+    .b-body {
+        padding-left:18px;
+        padding-right:18px;
+    }
+
+    .stepper {
+        padding-left:8px;
+        padding-right:8px;
+    }
+
+    .step .label {
+        font-size:8px;
+    }
+
+    .chrome .nav-actions {
+        display:none;
+    }
+
+    .domain-tag {
+        display:none;
+    }
+
+    .sim-row2 {
+        flex-direction:column;
+        gap:11px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- STEPPER -->
+    <div class="stepper" id="stepper">
+
+        <div class="step active" data-step="checkout">
+            <div class="line"></div>
+            <div class="dot">1</div>
+            <div class="label">Checkout</div>
+        </div>
+
+        <div class="step" data-step="gateway">
+            <div class="line"></div>
+            <div class="dot">2</div>
+            <div class="label">Gateway</div>
+        </div>
+
+        <div class="step" data-step="bank">
+            <div class="line"></div>
+            <div class="dot">3</div>
+            <div class="label">Bank</div>
+        </div>
+
+        <div class="step" data-step="confirm">
+            <div class="line"></div>
+            <div class="dot">4</div>
+            <div class="label">Confirmed</div>
+        </div>
+
+    </div>
+
+    <!-- BROWSER BAR -->
+    <div class="chrome">
+
+        <div class="dots">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <div class="addr">
+            <span class="lock">🔒</span>
+            <span id="addr-text">shop.aurelia.example/checkout</span>
+        </div>
+
+        <span class="domain-tag tag-merchant" id="domain-tag">
+            MERCHANT
+        </span>
+
+    </div>
+
+    <div class="card-body">
+
+        <!-- =====================================================
+             MERCHANT CHECKOUT
+        ====================================================== -->
+
+        <section class="screen visible" id="screen-checkout">
+
+            <div class="zone-merchant">
+
+                <div class="brand">
+                    Aurelia<span>.</span>
+                </div>
+
+                <h1>Review your order</h1>
+
+                <p class="lede">
+                    Order #AUR-48213
+                </p>
+
+                <div class="item">
+
+                    <div class="swatch"></div>
+
+                    <div class="meta">
+                        <div class="n">
+                            Ceramic Pour-Over Set
+                        </div>
+
+                        <div class="d">
+                            Sandstone glaze, 500ml
+                        </div>
+                    </div>
+
+                    <div class="price">
+                        ₹1,899.00
+                    </div>
+
+                </div>
+
+                <div class="item">
+
+                    <div class="swatch"></div>
+
+                    <div class="meta">
+                        <div class="n">
+                            Linen Table Runner
+                        </div>
+
+                        <div class="d">
+                            Natural, 180cm
+                        </div>
+                    </div>
+
+                    <div class="price">
+                        ₹1,150.00
+                    </div>
+
+                </div>
+
+                <div class="summary">
+
+                    <div class="s-row">
+                        <span>Subtotal</span>
+                        <span class="v">₹3,049.00</span>
+                    </div>
+
+                    <div class="s-row">
+                        <span>Shipping</span>
+                        <span class="v">₹99.00</span>
+                    </div>
+
+                    <div class="s-total">
+                        <span>Total due</span>
+                        <span class="v">₹3,148.00</span>
+                    </div>
+
+                </div>
+
+                <button
+                    class="btn btn-clay"
+                    style="margin-top:18px"
+                    onclick="startCheckout()">
+
+                    Pay ₹3,148.00 →
+
+                </button>
+
+                <p class="fine">
+                    Payment will be processed through the FedNet simulator.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================================
+             PAYMENT GATEWAY
+        ====================================================== -->
+
+        <section class="screen" id="screen-gateway">
+
+            <div class="zone-gateway">
+
+                <div class="g-head">
+
+                    <div class="g-wordmark">
+
+                        <span class="dot"></span>
+
+                        FedNet Payment Gateway
+
+                    </div>
+
+                </div>
+
+                <div class="g-amt-strip">
+
+                    <div class="amt">
+                        ₹3,148.00
+                    </div>
+
+                    <div class="to">
+                        Payable to<br>
+                        Aurelia Home Goods
+                    </div>
+
+                </div>
+
+                <div class="g-body">
+
+                    <div class="method-tabs">
+
+
+                        <div
+                            class="method-tab active"
+                            data-method="netbanking"
+                            onclick="selectMethod('netbanking')">
+
+                            Net Banking
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- NET BANKING -->
+
+                    <div id="method-netbanking">
+
+                        <div class="field">
+
+                            <label>
+                                Select your bank
+                            </label>
+
+                            <select
+                                id="banksel"
+                                onchange="validateGateway()">
+
+                                <option value="">
+                                    Choose bank…
+                                </option>
+
+                                <option value="FEDNET">
+                                    Federal Bank / FedNet
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <button
+                        class="btn btn-violet"
+                        id="gatewaybtn"
+                        disabled
+                        onclick="proceedToBank()">
+
+                        Proceed to Bank →
+
+                    </button>
+
+                    <p class="fine">
+                        The backend PG will create the encrypted FedNet request.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================================
+             BANK — WAITING SCREEN (actual auth happens in a
+             separate popup window; see openBankWindow())
+        ====================================================== -->
+
+        <section class="screen" id="screen-bank">
+
+            <div class="zone-bank">
+
+                <div class="b-head">
+
+                    <div class="crest">
+                        F
+                    </div>
+
+                    <div class="bankname">
+                        Federal Bank
+                    </div>
+
+                </div>
+
+                <div class="strip">
+                    🔒 SECURE FEDNET AUTHENTICATION
+                </div>
+
+                <div class="b-body">
+
+                    <button class="sim-toggle sim-toggle-bank" id="simToggleBtn" onclick="toggleSimPanel()">
+                        <span class="sim-dot" id="simToggleDot"></span>
+                        <span id="simToggleLabel">SUCCESS</span>
+                        ⚙ Bank scenario
+                    </button>
+
+                    <!-- SCENARIO CONTROL PANEL (bank page only) -->
+                    <div class="sim-panel" id="simPanel">
+
+                        <div class="sim-panel-head">
+
+                            <div class="sim-panel-title">
+                                <span class="dot"></span>
+                                Bank scenario
+                            </div>
+
+                            <button class="sim-close" onclick="toggleSimPanel()">✕</button>
+
+                        </div>
+
+                        <div class="outcome-tabs" id="outcomeTabs">
+
+                            <div class="outcome-tab active" data-outcome="SUCCESS" onclick="selectOutcome('SUCCESS')">
+                                Success
+                            </div>
+
+                            <div class="outcome-tab" data-outcome="PENDING" onclick="selectOutcome('PENDING')">
+                                Pending
+                            </div>
+
+                            <div class="outcome-tab" data-outcome="FAILURE" onclick="selectOutcome('FAILURE')">
+                                Failure
+                            </div>
+
+                        </div>
+
+                        <div id="fieldPending" style="display:none">
+
+                            <div class="sim-field">
+                                <label>Pending reason</label>
+                                <select id="simPendingReasonSelect" onchange="onPendingReasonChange()">
+                                    <option value="PENDING_BANK_CONFIRMATION::Awaiting confirmation from the bank">Awaiting confirmation from the bank</option>
+                                    <option value="PENDING_MANUAL_REVIEW::Payment is under manual review">Payment is under manual review</option>
+                                    <option value="PENDING_RISK_CHECK::Awaiting risk and fraud check">Awaiting risk and fraud check</option>
+                                    <option value="PENDING_SETTLEMENT::Awaiting settlement confirmation">Awaiting settlement confirmation</option>
+                                    <option value="PENDING_NETWORK_DELAY::Delayed due to network congestion">Delayed due to network congestion</option>
+                                    <option value="PENDING_CUSTOMER_ACTION::Awaiting additional customer action">Awaiting additional customer action</option>
+                                    <option value="PENDING_ISSUER_DELAY::Issuing bank is processing slowly">Issuing bank is processing slowly</option>
+                                    <option value="PENDING_RECONCILIATION::Awaiting reconciliation with NPCI">Awaiting reconciliation with NPCI</option>
+                                    <option value="OTHER::">Other (custom reason)</option>
+                                </select>
+                            </div>
+
+                            <div class="sim-field" id="fieldPendingCustom" style="display:none">
+                                <label>Custom reason text</label>
+                                <input id="simPendingCustom" placeholder="Describe the simulated pending state">
+                            </div>
+
+                        </div>
+
+                        <div id="fieldFailure" style="display:none">
+
+                            <div class="sim-field">
+                                <label>Failure reason</label>
+                                <select id="simFailureReason" onchange="onFailureReasonChange()">
+                                    <option value="INSUFFICIENT_FUNDS::Insufficient funds in account">Insufficient funds in account</option>
+                                    <option value="CARD_DECLINED::Card declined by issuing bank">Card declined by issuing bank</option>
+                                    <option value="INVALID_OTP::OTP validation failed">OTP validation failed</option>
+                                    <option value="BANK_TIMEOUT::Bank did not respond in time">Bank did not respond in time</option>
+                                    <option value="TXN_LIMIT_EXCEEDED::Transaction limit exceeded">Transaction limit exceeded</option>
+                                    <option value="ACCOUNT_BLOCKED::Account blocked or frozen">Account blocked or frozen</option>
+                                    <option value="FRAUD_SUSPECTED::Suspected fraudulent transaction">Suspected fraudulent transaction</option>
+                                    <option value="INVALID_ACCOUNT::Invalid account details">Invalid account details</option>
+                                    <option value="USER_CANCELLED::Transaction cancelled by user">Transaction cancelled by user</option>
+                                    <option value="EXPIRED_SESSION::Payment session expired">Payment session expired</option>
+                                    <option value="RISK_BLOCKED::Blocked by risk engine">Blocked by risk engine</option>
+                                    <option value="DUPLICATE_TRANSACTION::Duplicate transaction detected">Duplicate transaction detected</option>
+                                    <option value="CURRENCY_NOT_SUPPORTED::Currency not supported by issuer">Currency not supported by issuer</option>
+                                    <option value="MERCHANT_CONFIG_ERROR::Merchant configuration error">Merchant configuration error</option>
+                                    <option value="NETWORK_ERROR::Network error while contacting bank">Network error while contacting bank</option>
+                                    <option value="ISSUER_UNAVAILABLE::Issuing bank temporarily unavailable">Issuing bank temporarily unavailable</option>
+                                    <option value="OTHER::">Other (custom reason)</option>
+                                </select>
+                            </div>
+
+                            <div class="sim-field" id="fieldFailureCustom" style="display:none">
+                                <label>Custom reason text</label>
+                                <input id="simFailureCustom" placeholder="Describe the simulated failure">
+                            </div>
+
+                        </div>
+
+                        <div class="sim-field">
+                            <label>Simulated bank delay (ms)</label>
+                            <input id="simDelayMs" type="number" min="0" step="250" placeholder="0">
+                        </div>
+
+
+                        <div class="sim-actions">
+
+                            <button class="sim-btn sim-btn-reset" onclick="resetScenario()">
+                                Reset to default
+                            </button>
+
+                            <button class="sim-btn sim-btn-apply" onclick="applyScenario()">
+                                Apply scenario
+                            </button>
+
+                        </div>
+
+                        <div class="sim-status" id="simStatus"></div>
+
+                    </div>
+
+                    <div class="detail-card">
+
+                        <div class="d-row">
+                            <span class="k">Debit from account</span>
+                            <span class="v">•• 8834</span>
+                        </div>
+
+                        <div class="d-row">
+                            <span class="k">Amount</span>
+                            <span class="v">₹3,148.00</span>
+                        </div>
+
+                        <div class="d-row">
+                            <span class="k">Merchant</span>
+                            <span class="v">Aurelia</span>
+                        </div>
+
+                        <div class="d-row">
+                            <span class="k">PRN</span>
+                            <span class="v" id="bank-prn">—</span>
+                        </div>
+
+                    </div>
+
+                    <div
+                        id="bankStatusBanner"
+                        class="status-banner">
+                    </div>
+
+                    <!-- Shown before the OTP popup has been opened, so the
+                         scenario bar above is visible and usable first -->
+                    <div id="bankPreOpen">
+
+                        <p class="fine" style="margin-top:0;margin-bottom:14px">
+                            Set a bank scenario above if you'd like, then continue
+                            to authenticate.
+                        </p>
+
+                        <button
+                            class="btn btn-gold"
+                            onclick="openBankWindow()">
+
+                            Continue to Bank Authentication →
+
+                        </button>
+
+                    </div>
+
+                    <!-- Shown once the OTP popup has been opened -->
+                    <div id="bankWaitState" style="display:none">
+
+                        <div class="bank-wait">
+
+                            <div class="spinner spinner-b" id="bankWaitSpinner"></div>
+
+                            <p class="msg">
+                                Complete authentication in the bank window
+                            </p>
+
+                            <p class="sub">
+                                A separate Federal Bank window has opened for you to
+                                enter the OTP. This window will update automatically
+                                once you finish there.
+                            </p>
+
+                        </div>
+
+                        <button
+                            class="btn btn-outline"
+                            id="reopenBankBtn"
+                            style="display:none"
+                            onclick="openBankWindow()">
+
+                            Reopen Bank Window
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================================
+             PG VERIFICATION
+        ====================================================== -->
+
+        <section class="screen" id="screen-verify">
+
+            <div class="zone-gateway">
+
+                <div class="g-head">
+
+                    <div class="g-wordmark">
+
+                        <span class="dot"></span>
+
+                        FedNet Payment Gateway
+
+                    </div>
+
+                </div>
+
+                <div
+                    class="g-body"
+                    style="text-align:center">
+
+                    <div class="spinner"></div>
+
+                    <p style="
+                        font-family:'Space Grotesk',sans-serif;
+                        font-weight:600;
+                        font-size:16px;
+                        margin:0 0 4px">
+
+                        Confirming your payment
+
+                    </p>
+
+                    <p style="
+                        font-size:12.5px;
+                        color:var(--ink-g-soft);
+                        margin:0">
+
+                        Gateway is verifying the bank response.
+
+                    </p>
+
+
+                    <div class="verify-list">
+
+                        <div class="verify-item" id="v1">
+
+                            <div class="icon">✓</div>
+
+                            <div>
+
+                                <div class="txt">
+                                    Bank authorization received
+                                </div>
+
+                                <div class="sub">
+                                    Bank → PG
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="verify-item" id="v2">
+
+                            <div class="icon">✓</div>
+
+                            <div>
+
+                                <div class="txt">
+                                    Gateway verifies transaction
+                                </div>
+
+                                <div class="sub">
+                                    PG → Mock Bank /verify
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="verify-item" id="v3">
+
+                            <div class="icon">✓</div>
+
+                            <div>
+
+                                <div class="txt">
+                                    Merchant receives final result
+                                </div>
+
+                                <div class="sub">
+                                    PG → Merchant
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================================
+             CONFIRMATION
+        ====================================================== -->
+
+        <section class="screen" id="screen-confirm">
+
+            <div
+                class="zone-merchant"
+                style="text-align:center">
+
+                <div class="brand">
+                    Aurelia<span>.</span>
+                </div>
+
+                <div
+                    class="confirm-icon"
+                    id="confirmIcon">
+
+                    ✓
+
+                </div>
+
+                <h1
+                    style="margin-top:0"
+                    id="confirmTitle">
+
+                    Payment successful
+
+                </h1>
+
+                <p
+                    class="lede"
+                    id="confirmLede">
+
+                    Payment completed successfully.
+
+                </p>
+
+
+                <div class="receipt">
+
+                    <div class="r-row">
+
+                        <span class="k">
+                            Transaction ref (PRN)
+                        </span>
+
+                        <span
+                            class="v"
+                            id="txn-id">
+                            —
+                        </span>
+
+                    </div>
+
+                    <div class="r-row">
+
+                        <span class="k">
+                            Order item code
+                        </span>
+
+                        <span
+                            class="v"
+                            id="txn-itc">
+                            —
+                        </span>
+
+                    </div>
+
+                    <div class="r-row">
+
+                        <span class="k">
+                            Amount
+                        </span>
+
+                        <span
+                            class="v"
+                            id="txn-amt">
+                            —
+                        </span>
+
+                    </div>
+
+                    <div class="r-row">
+
+                        <span class="k">
+                            Bank ID
+                        </span>
+
+                        <span
+                            class="v"
+                            id="txn-bid">
+                            —
+                        </span>
+
+                    </div>
+
+                    <div class="r-row">
+
+                        <span class="k">
+                            Status
+                        </span>
+
+                        <span
+                            class="v"
+                            id="txn-status">
+                            —
+                        </span>
+
+                    </div>
+
+                    <div
+                        class="r-row"
+                        id="txn-failrow"
+                        style="display:none">
+
+                        <span class="k" id="txn-failrow-label">
+                            Reason
+                        </span>
+
+                        <span
+                            class="v"
+                            id="txn-failreason">
+                            —
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <button
+                    class="btn btn-clay"
+                    onclick="resetFlow()">
+
+                    Start New Payment
+
+                </button>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/*
+===============================================================
+CONFIGURATION
+===============================================================
+*/
+
+const API_BASE = "http://localhost:2030";
+
+
+/*
+===============================================================
+ORDER
+===============================================================
+*/
+
+const ORDER = {
+    PID: "000456783",
+    ITC: "AUR48213",
+    AMT: "3148.00"
+};
+
+
+/*
+===============================================================
+FLOW STATE
+===============================================================
+*/
+
+const state = {
+
+    step: "checkout",
+
+    method: "netbanking",
+
+    prn: null,
+
+    pid: null,
+
+    iv: null,
+
+    enc: null,
+
+    encresp: null,
+
+    bankIv: null,
+
+    bid: null,
+
+    finalStatus: null,
+
+    failureReason: null,
+
+    pendingReason: null,
+
+    lastBankCallbackResponse: null,
+
+    lastPgStatusResponse: null,
+
+    // The scenario actually applied via the "Apply scenario" button —
+    // this is the authoritative source for the reason shown on the
+    // receipt, since the mock backend doesn't reliably echo the
+    // specific reason back through the encrypted bank response.
+    appliedOutcome: null,
+
+    appliedFailureReason: null,
+
+    appliedPendingReason: null,
+
+    bankWindow: null,
+
+    bankPollTimer: null
+
+};
+
+
+/*
+===============================================================
+SCENARIO STATE
+===============================================================
+*/
+
+const simState = {
+    outcome: "SUCCESS"
+};
+
+
+/*
+===============================================================
+API HELPER
+===============================================================
+*/
+
+async function api(path, body, method) {
+
+    const url = API_BASE + path;
+
+    console.log("REQUEST →", url, body);
+
+    const response = await fetch(url, {
+
+        method: method || "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: body === undefined ? undefined : JSON.stringify(body)
+
+    });
+
+
+    const text = await response.text();
+
+    let data = {};
+
+    try {
+        data = text ? JSON.parse(text) : {};
+    }
+    catch {
+        data = {
+            raw: text
+        };
+    }
+
+
+    console.log(
+        "RESPONSE ←",
+        url,
+        response.status,
+        data
+    );
+
+
+    if (!response.ok) {
+
+        throw new Error(
+            data.message ||
+            data.error ||
+            data.raw ||
+            `HTTP ${response.status}`
+        );
+
+    }
+
+
+    return data;
+}
+
+
+/*
+===============================================================
+SCENARIO PANEL
+===============================================================
+*/
+
+function toggleSimPanel() {
+
+    document
+        .getElementById("simPanel")
+        .classList.toggle("visible");
+
+}
+
+
+function selectOutcome(outcome) {
+
+    simState.outcome = outcome;
+
+
+    document
+        .querySelectorAll(".outcome-tab")
+        .forEach(el =>
+            el.classList.toggle(
+                "active",
+                el.dataset.outcome === outcome
+            )
+        );
+
+
+    document.getElementById("fieldPending").style.display =
+        outcome === "PENDING" ? "block" : "none";
+
+    document.getElementById("fieldFailure").style.display =
+        outcome === "FAILURE" ? "block" : "none";
+
+}
+
+
+function onFailureReasonChange() {
+
+    const select =
+        document.getElementById("simFailureReason");
+
+    const isOther =
+        select.value.startsWith("OTHER::");
+
+
+    document.getElementById("fieldFailureCustom").style.display =
+        isOther ? "block" : "none";
+
+}
+
+
+function onPendingReasonChange() {
+
+    const select =
+        document.getElementById("simPendingReasonSelect");
+
+    const isOther =
+        select.value.startsWith("OTHER::");
+
+
+    document.getElementById("fieldPendingCustom").style.display =
+        isOther ? "block" : "none";
+
+}
+
+
+function getPendingReason() {
+
+    const select =
+        document.getElementById("simPendingReasonSelect");
+
+    const [code, presetReason] =
+        select.value.split("::");
+
+
+    if (code === "OTHER") {
+
+        const custom =
+            document.getElementById("simPendingCustom").value.trim();
+
+        return custom || "Payment is pending";
+
+    }
+
+
+    return presetReason;
+
+}
+
+
+function getFailureCodeAndReason() {
+
+    const select =
+        document.getElementById("simFailureReason");
+
+    const [code, presetReason] =
+        select.value.split("::");
+
+
+    if (code === "OTHER") {
+
+        const custom =
+            document.getElementById("simFailureCustom").value.trim();
+
+        return {
+            code: "SIM_FAILURE",
+            reason: custom || "Simulated payment failure"
+        };
+
+    }
+
+
+    return {
+        code: code,
+        reason: presetReason
+    };
+
+}
+
+
+function setSimStatus(message, type) {
+
+    const el =
+        document.getElementById("simStatus");
+
+    el.textContent =
+        message || "";
+
+    el.className =
+        "sim-status" + (type ? " " + type : "");
+
+}
+
+
+function updateSimToggle() {
+
+    const dot =
+        document.getElementById("simToggleDot");
+
+    const label =
+        document.getElementById("simToggleLabel");
+
+
+    dot.className =
+        "sim-dot " +
+        (
+            simState.outcome === "FAILURE" ? "failure" :
+            simState.outcome === "PENDING" ? "pending" :
+            ""
+        );
+
+
+    label.textContent =
+        simState.outcome;
+
+}
+
+
+/*
+===============================================================
+LOAD CURRENT SCENARIO FROM BACKEND
+===============================================================
+GET /api/simulator/scenario
+===============================================================
+*/
+
+async function loadScenario() {
+
+    try {
+
+        const response =
+            await fetch(
+                API_BASE + "/api/simulator/scenario"
+            );
+
+
+        if (!response.ok) return;
+
+
+        const scenario =
+            await response.json();
+
+
+        const outcome =
+            scenario.outcome || "SUCCESS";
+
+
+        selectOutcome(outcome);
+
+
+        document.getElementById("simDelayMs").value =
+            scenario.delayMs || "";
+
+
+        const pendingSelect =
+            document.getElementById("simPendingReasonSelect");
+
+        const matchingPendingOption =
+            Array.from(pendingSelect.options).find(opt => {
+
+                const [optCode, optReason] =
+                    opt.value.split("::");
+
+                return optCode !== "OTHER" &&
+                    optReason === (scenario.pendingReason || "");
+
+            });
+
+
+        if (matchingPendingOption) {
+
+            pendingSelect.value = matchingPendingOption.value;
+
+            document.getElementById("fieldPendingCustom").style.display =
+                "none";
+
+        }
+        else if (scenario.pendingReason) {
+
+            pendingSelect.value = "OTHER::";
+
+            document.getElementById("simPendingCustom").value =
+                scenario.pendingReason;
+
+            document.getElementById("fieldPendingCustom").style.display =
+                "block";
+
+        }
+
+
+        const select =
+            document.getElementById("simFailureReason");
+
+        const matchingOption =
+            Array.from(select.options).find(opt =>
+                opt.value.startsWith((scenario.failureCode || "") + "::")
+            );
+
+
+        if (matchingOption && scenario.failureCode !== "SIM_FAILURE") {
+
+            select.value = matchingOption.value;
+
+            document.getElementById("fieldFailureCustom").style.display =
+                "none";
+
+        }
+        else if (scenario.failureReason) {
+
+            select.value = "OTHER::";
+
+            document.getElementById("simFailureCustom").value =
+                scenario.failureReason;
+
+            document.getElementById("fieldFailureCustom").style.display =
+                "block";
+
+        }
+
+
+        simState.outcome = outcome;
+
+
+        // Keep the "applied scenario" state in sync with whatever
+        // the backend already has configured (e.g. on first load,
+        // or right after a reset), so the receipt is accurate even
+        // if "Apply scenario" isn't clicked again before paying.
+        state.appliedOutcome =
+            outcome;
+
+        state.appliedFailureReason =
+            outcome === "FAILURE"
+                ? (scenario.failureReason || null)
+                : null;
+
+        state.appliedPendingReason =
+            outcome === "PENDING"
+                ? (scenario.pendingReason || null)
+                : null;
+
+
+        updateSimToggle();
+
+
+    }
+    catch(error) {
+
+        console.warn(
+            "Could not load simulator scenario",
+            error
+        );
+
+    }
+
+}
+
+
+/*
+===============================================================
+APPLY SCENARIO
+===============================================================
+POST /api/simulator/scenario
+
+body:
+
+{
+    outcome: "SUCCESS" | "PENDING" | "FAILURE",
+    pendingReason: "...",
+    failureCode: "...",
+    failureReason: "...",
+    delayMs: 0
+}
+===============================================================
+*/
+
+async function applyScenario() {
+
+    setSimStatus("Applying…");
+
+
+    const delayRaw =
+        document.getElementById("simDelayMs").value;
+
+
+    const failure =
+        getFailureCodeAndReason();
+
+
+    const payload = {
+
+        outcome: simState.outcome,
+
+        pendingReason:
+            getPendingReason(),
+
+        failureCode: failure.code,
+
+        failureReason: failure.reason,
+
+        delayMs:
+            delayRaw ? parseInt(delayRaw, 10) : 0
+
+    };
+
+
+    try {
+
+        await api(
+            "/api/simulator/scenario",
+            payload
+        );
+
+
+        // Remember exactly what was applied — this is what the
+        // receipt will show, regardless of what the backend's
+        // encrypted bank response ends up echoing back.
+        state.appliedOutcome =
+            payload.outcome;
+
+        state.appliedFailureReason =
+            payload.outcome === "FAILURE"
+                ? payload.failureReason
+                : null;
+
+        state.appliedPendingReason =
+            payload.outcome === "PENDING"
+                ? payload.pendingReason
+                : null;
+
+
+        updateSimToggle();
+
+
+        setSimStatus(
+            "Scenario applied — next bank call will return " +
+            simState.outcome + ".",
+            "ok"
+        );
+
+    }
+    catch(error) {
+
+        console.error(error);
+
+        setSimStatus(
+            "Failed to apply: " + error.message,
+            "err"
+        );
+
+    }
+
+}
+
+
+/*
+===============================================================
+RESET SCENARIO
+===============================================================
+POST /api/simulator/reset
+===============================================================
+*/
+
+async function resetScenario() {
+
+    setSimStatus("Resetting…");
+
+
+    try {
+
+        await api(
+            "/api/simulator/reset",
+            undefined
+        );
+
+
+        await loadScenario();
+
+
+        setSimStatus(
+            "Scenario reset to default (SUCCESS).",
+            "ok"
+        );
+
+    }
+    catch(error) {
+
+        console.error(error);
+
+        setSimStatus(
+            "Failed to reset: " + error.message,
+            "err"
+        );
+
+    }
+
+}
+
+
+/*
+===============================================================
+RENDER
+===============================================================
+*/
+
+function render(step) {
+
+    state.step = step;
+
+    document
+        .querySelectorAll(".screen")
+        .forEach(el => el.classList.remove("visible"));
+
+
+    const screen =
+        document.getElementById("screen-" + step);
+
+    if (screen) {
+        screen.classList.add("visible");
+    }
+
+
+    const address = {
+
+        checkout: [
+            "shop.aurelia.example/checkout",
+            "tag-merchant",
+            "MERCHANT"
+        ],
+
+        gateway: [
+            "secure.fednet-gateway.local/payment",
+            "tag-gateway",
+            "GATEWAY"
+        ],
+
+        bank: [
+            "netbanking.federalbank.local/authorize",
+            "tag-bank",
+            "BANK"
+        ],
+
+        verify: [
+            "secure.fednet-gateway.local/verify",
+            "tag-gateway",
+            "GATEWAY"
+        ],
+
+        confirm: [
+            "shop.aurelia.example/order/AUR48213/confirmed",
+            "tag-merchant",
+            "MERCHANT"
+        ]
+
+    };
+
+
+    const info = address[step];
+
+    document.getElementById("addr-text").textContent =
+        info[0];
+
+
+    const tag =
+        document.getElementById("domain-tag");
+
+    tag.className =
+        "domain-tag " + info[1];
+
+    tag.textContent =
+        info[2];
+
+
+    updateStepper(step);
+
+    window.scrollTo({
+        top:0,
+        behavior:"smooth"
+    });
+
+}
+
+
+/*
+===============================================================
+STEPPER
+===============================================================
+*/
+
+function updateStepper(step) {
+
+    const order = [
+        "checkout",
+        "gateway",
+        "bank",
+        "confirm"
+    ];
+
+    let currentIndex =
+        order.indexOf(
+            step === "verify" ? "bank" : step
+        );
+
+
+    document
+        .querySelectorAll(".step")
+        .forEach(el => {
+
+            const s = el.dataset.step;
+
+            const index =
+                order.indexOf(s);
+
+            el.classList.remove(
+                "active",
+                "done"
+            );
+
+
+            if (index < currentIndex) {
+
+                el.classList.add("done");
+
+            }
+            else if (index === currentIndex) {
+
+                el.classList.add("active");
+
+            }
+
+        });
+
+}
+
+
+/*
+===============================================================
+CHECKOUT
+===============================================================
+*/
+
+function startCheckout() {
+
+    render("gateway");
+
+}
+
+
+/*
+===============================================================
+PAYMENT METHOD
+===============================================================
+*/
+
+function selectMethod(method) {
+
+    state.method = method;
+
+
+    document
+        .querySelectorAll(".method-tab")
+        .forEach(el =>
+            el.classList.toggle(
+                "active",
+                el.dataset.method === method
+            )
+        );
+
+
+    validateGateway();
+
+}
+
+
+/*
+===============================================================
+GATEWAY VALIDATION
+===============================================================
+*/
+
+function validateGateway() {
+
+    const valid =
+        document.getElementById("banksel").value !== "";
+
+
+    document.getElementById("gatewaybtn").disabled =
+        !valid;
+
+}
+
+
+/*
+===============================================================
+GATEWAY -> MERCHANT BACKEND
+===============================================================
+IMPORTANT:
+
+We call ONLY:
+
+POST /api/merchant/checkout
+
+The merchant backend is responsible for calling:
+
+POST /api/pg/initiate
+
+Do NOT call /api/payment/build-request.
+===============================================================
+*/
+
+async function proceedToBank() {
+
+    const button =
+        document.getElementById("gatewaybtn");
+
+
+    button.disabled = true;
+
+    button.textContent =
+        "Creating FedNet payment request…";
+
+
+    try {
+
+        const response =
+            await api(
+                "/api/merchant/checkout",
+                {
+                    PID: ORDER.PID,
+                    ITC: ORDER.ITC,
+                    AMT: ORDER.AMT
+                }
+            );
+
+
+        state.prn =
+            response.prn ||
+            response.PRN;
+
+
+        const finalUrl =
+            response.finalUrl ||
+            response.redirectUrl;
+
+
+        if (!state.prn) {
+
+            throw new Error(
+                "Merchant checkout did not return PRN."
+            );
+
+        }
+
+
+        if (!finalUrl) {
+
+            throw new Error(
+                "Merchant checkout did not return finalUrl."
+            );
+
+        }
+
+
+        const parsed =
+            new URL(finalUrl);
+
+
+        state.pid =
+            parsed.searchParams.get("PID");
+
+        state.iv =
+            parsed.searchParams.get("IV");
+
+        state.enc =
+            parsed.searchParams.get("enc");
+
+
+        if (!state.enc) {
+
+            throw new Error(
+                "PG finalUrl does not contain enc."
+            );
+
+        }
+
+
+        if (!state.iv) {
+
+            throw new Error(
+                "PG finalUrl does not contain IV."
+            );
+
+        }
+
+
+        document.getElementById("bank-prn").textContent =
+            state.prn;
+
+
+        console.log(
+            "FEDNET PAYMENT REQUEST STORED",
+            {
+                prn:state.prn,
+                pid:state.pid,
+                iv:state.iv,
+                enc:state.enc
+            }
+        );
+
+
+        // Reset the button now, before navigating away, so that
+        // returning to this screen later (stepper nav, or a fresh
+        // transaction after "Start New Payment") doesn't show it
+        // stuck on "Creating FedNet payment request…".
+        button.disabled = false;
+
+        button.textContent =
+            "Proceed to Bank →";
+
+
+        render("bank");
+
+
+    }
+    catch(error) {
+
+        console.error(error);
+
+        alert(
+            "Payment request failed:\n\n" +
+            error.message
+        );
+
+
+        button.disabled = false;
+
+        button.textContent =
+            "Proceed to Bank →";
+
+    }
+
+}
+
+
+/*
+===============================================================
+BANK POPUP WINDOW
+===============================================================
+The OTP-entry step happens in a separate, dedicated window
+(as it would on a real bank redirect). The popup keeps its own
+UI but calls back into this window (via window.opener) to
+actually talk to the mock bank API, so state/API logic stays
+in one place.
+===============================================================
+*/
+
+function openBankWindow() {
+
+    if (state.bankPollTimer) {
+        clearInterval(state.bankPollTimer);
+        state.bankPollTimer = null;
+    }
+
+
+    document.getElementById("bankPreOpen").style.display =
+        "none";
+
+    document.getElementById("bankWaitState").style.display =
+        "block";
+
+
+    const popup =
+        window.open(
+            "",
+            "fednet_bank_auth",
+            "width=430,height=760,resizable=yes,scrollbars=yes,menubar=no,toolbar=no,location=no,status=no"
+        );
+
+
+    if (!popup) {
+
+        document.getElementById("reopenBankBtn").style.display =
+            "block";
+
+        showBankWaitStatus(
+            "⚠ Popup blocked. Allow popups for this site, then click below.",
+            "error"
+        );
+
+        return;
+
+    }
+
+
+    document.getElementById("reopenBankBtn").style.display =
+        "none";
+
+    showBankWaitStatus("", "");
+
+
+    state.bankWindow = popup;
+
+
+    popup.document.open();
+
+    popup.document.write(buildBankPopupHtml());
+
+    popup.document.close();
+
+
+    state.bankPollTimer = setInterval(() => {
+
+        if (state.bankWindow && state.bankWindow.closed) {
+
+            clearInterval(state.bankPollTimer);
+
+            state.bankPollTimer = null;
+
+            state.bankWindow = null;
+
+
+            if (state.step === "bank") {
+
+                document.getElementById("reopenBankBtn").style.display =
+                    "block";
+
+                showBankWaitStatus(
+                    "The bank window was closed before authorization finished.",
+                    "pending"
+                );
+
+            }
+
+        }
+
+    }, 600);
+
+}
+
+
+function closeBankWindow() {
+
+    if (state.bankPollTimer) {
+        clearInterval(state.bankPollTimer);
+        state.bankPollTimer = null;
+    }
+
+
+    if (state.bankWindow && !state.bankWindow.closed) {
+        state.bankWindow.close();
+    }
+
+
+    state.bankWindow = null;
+
+}
+
+
+function showBankWaitStatus(message, type) {
+
+    const el =
+        document.getElementById("bankStatusBanner");
+
+    if (!message) {
+        el.className = "status-banner";
+        el.textContent = "";
+        return;
+    }
+
+    el.className = "status-banner " + type;
+    el.textContent = message;
+
+}
+
+
+function buildBankPopupHtml() {
+
+    const amountDisplay =
+        "₹" + ORDER.AMT;
+
+
+    return `
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Federal Bank — Secure Authentication</title>
+<style>
+  :root{
+    --navy:#0C1B33; --navy-2:#132C52; --gold:#C9A227; --gold-light:#E4C965;
+    --ink-b:#10182B; --ink-b-soft:#5B667E; --line-b:#D9DEE7; --paper-b:#F2F4F7;
+    --danger-bg:#FBE7E2; --pending-bg:#FFF6DD;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:'Segoe UI',Arial,sans-serif; background:#fff;
+    color:var(--ink-b);
+  }
+  .head{
+    background:var(--navy); padding:22px 24px 18px; color:#fff; text-align:center;
+  }
+  .crest{
+    width:44px; height:44px; border-radius:9px; margin:0 auto 10px;
+    background:var(--gold); color:var(--navy); display:flex; align-items:center;
+    justify-content:center; font-weight:700; font-size:20px;
+  }
+  .bankname{ font-size:18px; font-weight:600; }
+  .strip{
+    background:var(--navy-2); padding:6px 24px; color:var(--gold-light);
+    font-size:10.5px; text-align:center; font-family:monospace;
+  }
+  .body{ padding:22px 24px 26px; }
+  .detail-card{
+    background:var(--paper-b); border-radius:14px; padding:16px 18px; margin-bottom:20px;
+  }
+  .d-row{ display:flex; justify-content:space-between; padding:6px 0; font-size:13px; }
+  .d-row .k{ color:var(--ink-b-soft); }
+  .d-row .v{ font-family:monospace; }
+  .otp-label{ font-size:12px; color:var(--ink-b-soft); font-weight:600; margin-bottom:10px; display:block; }
+  .otp-row{ display:flex; gap:8px; margin-bottom:8px; }
+  .otp-box{
+    width:100%; height:48px; text-align:center; font-size:19px; font-family:monospace;
+    border-radius:9px; border:1.5px solid var(--line-b); outline:none;
+  }
+  .hint{ font-size:11px; color:var(--ink-b-soft); margin-bottom:18px; }
+  .hint b{ color:var(--ink-b); font-family:monospace; }
+  .status-banner{ display:none; font-size:12px; padding:10px 12px; border-radius:9px; margin-bottom:14px; }
+  .status-banner.error{ display:block; background:var(--danger-bg); color:#8F3320; }
+  .status-banner.pending{ display:block; background:var(--pending-bg); color:#7A5B00; }
+  .btn{
+    width:100%; border:none; border-radius:11px; padding:14px 18px; font-size:14.5px;
+    font-weight:600; cursor:pointer; background:var(--gold); color:var(--navy);
+  }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+</style>
+</head>
+<body>
+
+  <div class="head">
+    <div class="crest">F</div>
+    <div class="bankname">Federal Bank</div>
+  </div>
+
+  <div class="strip">🔒 SECURE FEDNET AUTHENTICATION</div>
+
+  <div class="body">
+
+    <div class="detail-card">
+      <div class="d-row"><span class="k">Debit from account</span><span class="v">•• 8834</span></div>
+      <div class="d-row"><span class="k">Amount</span><span class="v">${amountDisplay}</span></div>
+      <div class="d-row"><span class="k">Merchant</span><span class="v">Aurelia</span></div>
+      <div class="d-row"><span class="k">PRN</span><span class="v">${state.prn || "—"}</span></div>
+    </div>
+
+    <label class="otp-label">Enter OTP</label>
+    <div class="otp-row">
+      <input class="otp-box" maxlength="1" data-i="0">
+      <input class="otp-box" maxlength="1" data-i="1">
+      <input class="otp-box" maxlength="1" data-i="2">
+      <input class="otp-box" maxlength="1" data-i="3">
+      <input class="otp-box" maxlength="1" data-i="4">
+      <input class="otp-box" maxlength="1" data-i="5">
+    </div>
+    <p class="hint">Demo OTP: <b>123456</b></p>
+
+    <div id="popupStatusBanner" class="status-banner"></div>
+
+    <button class="btn" id="popupAuthBtn" disabled>Authorize Payment</button>
+
+  </div>
+
+<script>
+  const boxes = Array.from(document.querySelectorAll(".otp-box"));
+  const authBtn = document.getElementById("popupAuthBtn");
+  const banner = document.getElementById("popupStatusBanner");
+
+  function checkComplete() {
+    const complete = boxes.every(b => b.value.length === 1);
+    authBtn.disabled = !complete;
+  }
+
+  boxes.forEach((box, i) => {
+    box.addEventListener("input", () => {
+      box.value = box.value.replace(/[^0-9]/g, "");
+      if (box.value && i < boxes.length - 1) boxes[i + 1].focus();
+      checkComplete();
+    });
+  });
+
+  function showStatus(message, type) {
+    if (!message) { banner.className = "status-banner"; banner.textContent = ""; return; }
+    banner.className = "status-banner " + type;
+    banner.textContent = message;
+  }
+
+  authBtn.addEventListener("click", () => {
+    authBtn.disabled = true;
+    authBtn.textContent = "Authorizing…";
+    showStatus("", "");
+    const otp = boxes.map(b => b.value).join("");
+    if (window.opener && !window.opener.closed) {
+      window.opener.handlePopupAuthorize(otp, {
+        showStatus, resetButton: () => {
+          authBtn.disabled = false;
+          authBtn.textContent = "Authorize Payment";
+        },
+        retryButton: () => {
+          authBtn.disabled = false;
+          authBtn.textContent = "Try Authorizing Again";
+        }
+      });
+    } else {
+      showStatus("Lost connection to the checkout window. Please close this window and try again.", "error");
+    }
+  });
+
+  window.addEventListener("beforeunload", () => {
+    if (window.opener && window.opener.onBankWindowClosing) {
+      window.opener.onBankWindowClosing();
+    }
+  });
+<\/script>
+</body>
+</html>
+`;
+
+}
+
+
+/*
+===============================================================
+POPUP -> MAIN WINDOW CALLBACK
+===============================================================
+POST /api/mock-bank/pay
+
+body: { enc: state.enc, iv: state.iv }
+
+RESPONSE (status:"RESPONDED"): { status, encresp, iv, bid, ... }
+RESPONSE (status:"PENDING", HTTP 202): { status, pendingReason }
+
+On a successful RESPONDED result, the bank's part of the job is
+done, so we close the popup here and continue the rest of the
+flow (gateway verification + merchant confirmation) in the main
+window.
+===============================================================
+*/
+
+async function handlePopupAuthorize(otp, popupHandles) {
+
+    try {
+
+        if (!state.enc || !state.iv) {
+
+            throw new Error(
+                "Missing encrypted payment request. Return to checkout and try again."
+            );
+
+        }
+
+
+        const response =
+            await api(
+                "/api/mock-bank/pay",
+                {
+                    enc: state.enc,
+                    iv: state.iv
+                }
+            );
+
+
+        if (response.status === "PENDING") {
+
+            state.pendingReason =
+                response.pendingReason ||
+                "Payment is pending.";
+
+
+            popupHandles.showStatus(
+                "⏳ " + state.pendingReason,
+                "pending"
+            );
+
+            popupHandles.retryButton();
+
+
+            showBankWaitStatus(
+                "⏳ " + state.pendingReason,
+                "pending"
+            );
+
+
+            return;
+
+        }
+
+
+        if (response.status !== "RESPONDED") {
+
+            throw new Error(
+                "Unexpected bank response: " +
+                JSON.stringify(response)
+            );
+
+        }
+
+
+        state.encresp =
+            response.encresp;
+
+        state.bankIv =
+            response.iv;
+
+        state.bid =
+            response.bid || null;
+
+
+        if (!state.encresp || !state.bankIv) {
+
+            throw new Error(
+                "Bank response was incomplete."
+            );
+
+        }
+
+
+        console.log(
+            "BANK RESPONSE STORED",
+            {
+                encresp:state.encresp,
+                iv:state.bankIv,
+                bid:state.bid,
+                simulatedOutcome:response.simulatedOutcome
+            }
+        );
+
+
+        showBankWaitStatus("", "");
+
+
+        // Bank's part is done — close the popup and continue
+        // the rest of the flow in the main window.
+        closeBankWindow();
+
+
+        render("verify");
+
+        runVerification();
+
+
+    }
+    catch(error) {
+
+        console.error(error);
+
+        popupHandles.showStatus(
+            "⚠ " + error.message,
+            "error"
+        );
+
+        popupHandles.resetButton();
+
+    }
+
+}
+
+
+function onBankWindowClosing() {
+
+    // Called from the popup's beforeunload handler. If the
+    // popup is closing itself right after we close it
+    // programmatically (success case), state.bankWindow is
+    // already null and there's nothing to do. If the user
+    // closed it manually mid-flow, the polling interval in
+    // openBankWindow() will pick that up.
+
+}
+
+
+/*
+===============================================================
+PG CALLBACK
+===============================================================
+*/
+
+async function runVerification() {
+
+    document
+        .getElementById("v1")
+        .classList.add("active");
+
+
+    setTimeout(() => {
+
+        document
+            .getElementById("v2")
+            .classList.add("active");
+
+    }, 500);
+
+
+    try {
+
+        if (!state.encresp || !state.bankIv) {
+
+            throw new Error(
+                "Missing bank encrypted response."
+            );
+
+        }
+
+
+        const response =
+            await api(
+                "/api/pg/bank-callback",
+                {
+                    encresp: state.encresp,
+                    iv: state.bankIv
+                }
+            );
+
+
+        document
+            .getElementById("v2")
+            .classList.add("active");
+
+
+        setTimeout(() => {
+
+            document
+                .getElementById("v3")
+                .classList.add("active");
+
+        }, 400);
+
+
+        state.finalStatus =
+            response.finalStatus ||
+            response.status ||
+            "UNKNOWN";
+
+
+        // Backend field names for the decline/pending explanation
+        // aren't fully pinned down yet, so check the common
+        // variants defensively rather than assuming one exact key.
+        state.failureReason =
+            response.failureReason ||
+            response.reason ||
+            response.declineReason ||
+            response.errorReason ||
+            response.error ||
+            state.failureReason ||
+            null;
+
+        state.pendingReason =
+            response.pendingReason ||
+            state.pendingReason ||
+            null;
+
+
+        // Keep the raw response around so it's visible in the
+        // debug panel — useful for confirming the exact field
+        // name the backend actually uses.
+        state.lastBankCallbackResponse =
+            response;
+
+
+        setTimeout(
+            () => loadConfirmation(),
+            900
+        );
+
+
+    }
+    catch(error) {
+
+        console.error(
+            "PG CALLBACK ERROR",
+            error
+        );
+
+
+        state.finalStatus =
+            "FAILED";
+
+
+        state.failureReason =
+            error.message;
+
+
+        document
+            .getElementById("v3")
+            .classList.add("active");
+
+
+        setTimeout(
+            () => loadConfirmation(),
+            900
+        );
+
+    }
+
+}
+
+
+/*
+===============================================================
+CONFIRMATION
+
+Use the PG status endpoint as the authoritative source.
+
+GET:
+
+/api/pg/status/{prn}
+===============================================================
+*/
+
+async function loadConfirmation() {
+
+    let transaction = null;
+
+
+    try {
+
+        const response =
+            await fetch(
+                API_BASE +
+                "/api/pg/status/" +
+                encodeURIComponent(state.prn)
+            );
+
+
+        if (response.ok) {
+
+            transaction =
+                await response.json();
+
+            state.lastPgStatusResponse =
+                transaction;
+
+        }
+
+    }
+    catch(error) {
+
+        console.warn(
+            "Could not load PG status",
+            error
+        );
+
+    }
+
+
+    const status =
+        transaction?.finalStatus ||
+        state.finalStatus ||
+        "UNKNOWN";
+
+
+    const statusUpper =
+        status.toUpperCase();
+
+
+    const isSuccess =
+        statusUpper === "SUCCESS";
+
+    const isPending =
+        statusUpper === "PENDING";
+
+    const isFailure =
+        !isSuccess && !isPending;
+
+
+    // Top priority: the reason from the scenario you actually
+    // applied via "Apply scenario" — this is guaranteed to match
+    // your selection, since the mock backend doesn't reliably echo
+    // the specific reason back through the encrypted bank response.
+    // Everything after that is a best-effort fallback in case a
+    // scenario wasn't applied through the panel for this attempt.
+    const reason =
+        (isFailure ? state.appliedFailureReason : null) ||
+        (isPending ? state.appliedPendingReason : null) ||
+        state.failureReason ||
+        state.pendingReason ||
+        transaction?.failureReason ||
+        transaction?.pendingReason ||
+        transaction?.reason ||
+        transaction?.declineReason ||
+        transaction?.errorReason ||
+        null;
+
+
+    const icon =
+        document.getElementById("confirmIcon");
+
+
+    icon.textContent =
+        isSuccess ? "✓" :
+        isPending ? "⏳" :
+        "✕";
+
+
+    icon.style.background =
+        isSuccess ? "var(--success-100)" :
+        isPending ? "var(--pending-bg)" :
+        "var(--danger-bg)";
+
+
+    icon.style.color =
+        isSuccess ? "var(--success)" :
+        isPending ? "var(--pending)" :
+        "var(--danger)";
+
+
+    document.getElementById(
+        "confirmTitle"
+    ).textContent =
+        isSuccess ? "Payment successful" :
+        isPending ? "Payment pending" :
+        "Payment failed";
+
+
+    document.getElementById(
+        "confirmLede"
+    ).textContent =
+        isSuccess ? "FedNet payment has been successfully confirmed." :
+        isPending ? "Your payment is still being confirmed by the bank." :
+        "FedNet payment could not be completed.";
+
+
+    document.getElementById(
+        "txn-id"
+    ).textContent =
+        transaction?.prn ||
+        state.prn ||
+        "—";
+
+
+    document.getElementById(
+        "txn-itc"
+    ).textContent =
+        transaction?.itc ||
+        ORDER.ITC;
+
+
+    document.getElementById(
+        "txn-amt"
+    ).textContent =
+        "₹" +
+        (
+            transaction?.amt ||
+            ORDER.AMT
+        );
+
+
+    document.getElementById(
+        "txn-bid"
+    ).textContent =
+        transaction?.bid ||
+        state.bid ||
+        "—";
+
+
+    document.getElementById(
+        "txn-status"
+    ).textContent =
+        status;
+
+
+    document.getElementById(
+        "txn-status"
+    ).style.color =
+        isSuccess ? "var(--success)" :
+        isPending ? "var(--pending)" :
+        "var(--danger)";
+
+
+    const failRow =
+        document.getElementById(
+            "txn-failrow"
+        );
+
+    const failRowLabel =
+        document.getElementById(
+            "txn-failrow-label"
+        );
+
+
+    if (!isSuccess && reason) {
+
+        failRow.style.display =
+            "flex";
+
+        failRowLabel.textContent =
+            isPending ? "Pending reason" : "Failure reason";
+
+        document.getElementById(
+            "txn-failreason"
+        ).textContent =
+            reason;
+
+    }
+    else {
+
+        failRow.style.display =
+            "none";
+
+    }
+
+
+    logDebug(transaction);
+
+
+    render("confirm");
+
+}
+
+
+/*
+===============================================================
+DEBUG (console only — no longer shown on the confirmation screen)
+===============================================================
+*/
+
+function logDebug(transaction) {
+
+    console.log(
+        "TRANSACTION DEBUG",
+        {
+            backend: API_BASE,
+            prn: state.prn,
+            pid: state.pid,
+            paymentIv: state.iv,
+            paymentEnc: state.enc,
+            bankEncresp: state.encresp,
+            bankResponseIv: state.bankIv,
+            bankId: transaction?.bid || state.bid || "—",
+            finalStatus: transaction?.finalStatus || state.finalStatus,
+            failureReason:
+                state.appliedFailureReason ||
+                state.failureReason ||
+                transaction?.failureReason ||
+                "—",
+            pendingReason:
+                state.appliedPendingReason ||
+                state.pendingReason ||
+                transaction?.pendingReason ||
+                "—",
+            appliedScenario: state.appliedOutcome || "—",
+            rawBankCallbackResponse: state.lastBankCallbackResponse,
+            rawPgStatusResponse: state.lastPgStatusResponse
+        }
+    );
+
+}
+
+
+/*
+===============================================================
+RESET
+===============================================================
+*/
+
+function resetFlow() {
+
+    closeBankWindow();
+
+
+    state.step = "checkout";
+
+    state.prn = null;
+    state.pid = null;
+    state.iv = null;
+    state.enc = null;
+    state.encresp = null;
+    state.bankIv = null;
+    state.bid = null;
+    state.finalStatus = null;
+    state.failureReason = null;
+    state.pendingReason = null;
+    state.lastBankCallbackResponse = null;
+    state.lastPgStatusResponse = null;
+
+
+    document.getElementById(
+        "reopenBankBtn"
+    ).style.display = "none";
+
+
+    document.getElementById("bankPreOpen").style.display =
+        "block";
+
+    document.getElementById("bankWaitState").style.display =
+        "none";
+
+
+    showBankWaitStatus("", "");
+
+
+    // Defense-in-depth: make sure the gateway button is never left
+    // stuck on "Creating FedNet payment request…" for the next
+    // transaction, whatever screen it was last left on.
+    const gatewayBtn =
+        document.getElementById("gatewaybtn");
+
+    gatewayBtn.textContent =
+        "Proceed to Bank →";
+
+    validateGateway();
+
+
+    render("checkout");
+
+}
+
+
+/*
+===============================================================
+STEPPER NAVIGATION
+
+Only allow going backward to already completed screens.
+===============================================================
+*/
+
+document
+    .getElementById("stepper")
+    .addEventListener(
+        "click",
+        event => {
+
+            const step =
+                event.target.closest(".step");
+
+            if (!step) return;
+
+
+            const target =
+                step.dataset.step;
+
+
+            const order = [
+                "checkout",
+                "gateway",
+                "bank",
+                "confirm"
+            ];
+
+
+            const current =
+                order.indexOf(
+                    state.step === "verify"
+                        ? "bank"
+                        : state.step
+                );
+
+
+            const targetIndex =
+                order.indexOf(target);
+
+
+            if (
+                targetIndex >= 0 &&
+                targetIndex <= current
+            ) {
+
+                render(target);
+
+            }
+
+        }
+    );
+
+
+/*
+===============================================================
+INITIALIZATION
+===============================================================
+*/
+
+render("checkout");
+
+loadScenario();
+
+
+/*
+===============================================================
+CONSOLE INFORMATION
+===============================================================
+*/
+
+console.log(
+    "%cFedNet Simulator Frontend",
+    "font-weight:bold;font-size:16px"
+);
+
+console.log(
+    "Backend:",
+    API_BASE
+);
+
+console.log(
+    "Flow:",
+    [
+        "GET  /api/simulator/scenario",
+        "POST /api/simulator/scenario",
+        "POST /api/simulator/reset",
+        "POST /api/merchant/checkout",
+        "[popup] POST /api/mock-bank/pay",
+        "POST /api/pg/bank-callback",
+        "GET /api/pg/status/{prn}"
+    ]
+);
+
+</script>
+
+</body>
+</html>

@@ -8,8 +8,7 @@ import java.util.Map;
 
 public class QueryStringUtil {
 
-    /** Parses "K1=V1&K2=V2" into an ordered map. Values are NOT URL-decoded by default
-     *  since the bank's sample strings contain raw values (spaces etc.) — decode only if needed. */
+   
     public static Map<String, String> parse(String queryString) {
         Map<String, String> map = new LinkedHashMap<>();
         for (String pair : queryString.split("&")) {

@@ -35,14 +35,12 @@ public class PgController {
         public String PID, PRN, ITC, AMT, merchantNotifyUrl;
     }
 
-    /** 1) Merchant -> PG: "please build me a request to send this customer to the bank" */
     @PostMapping("/initiate")
     public Map<String, Object> initiate(@RequestBody InitiateRequest req) {
 
         String hmacInput = String.join("|", req.PID, req.PRN, req.ITC, req.AMT);
         String hash = HmacUtil.calculateHmac(hmacInput, fedNet.getHmacKey());
 
-        // RU points back to the PG, not the merchant — the bank calls the PG directly.
         String plainQueryString = "Action.ShoppingMall.Login.Init=Y"
                 + "&BankId=" + fedNet.getBankId()
                 + "&MD=P&PID=" + req.PID + "&PRN=" + req.PRN + "&ITC=" + req.ITC
@@ -53,7 +51,10 @@ public class PgController {
 
         String iv = AesGcmUtil.generateIv();
         String enc = AesGcmUtil.encrypt(plainQueryString, fedNet.getAesKey(), iv);
-        String finalUrl = fedNet.getBaseUrl() + "?PID=" + req.PID + "&IV=" + iv + "&enc=" + enc;
+        String finalUrl = fedNet.getBaseUrl()
+                + "?PID=" + java.net.URLEncoder.encode(req.PID, java.nio.charset.StandardCharsets.UTF_8)
+                + "&IV=" + java.net.URLEncoder.encode(iv, java.nio.charset.StandardCharsets.UTF_8)
+                + "&enc=" + java.net.URLEncoder.encode(enc, java.nio.charset.StandardCharsets.UTF_8);	
 
         PgTransaction txn = pgTransactionRepository.findByPrn(req.PRN).orElse(new PgTransaction());
         txn.setPrn(req.PRN);
@@ -79,7 +80,6 @@ public class PgController {
 
     public static class BankCallbackRequest { public String encresp, iv; }
 
-    /** 2) Bank -> PG: the bank's encrypted payment response lands here directly, not at the merchant. */
     @PostMapping("/bank-callback")
     public Map<String, Object> bankCallback(@RequestBody BankCallbackRequest req) {
 
@@ -112,15 +112,33 @@ public class PgController {
         payResp.setReceivedAt(LocalDateTime.now());
         bankResponseRepository.save(payResp);
 
+        Map<String, Object> response = new LinkedHashMap<>();
+
+        Map<String, Object> paymentResponseDetails = new LinkedHashMap<>();
+        paymentResponseDetails.put("encryptedPayload", req.encresp);
+        paymentResponseDetails.put("iv", req.iv);
+        paymentResponseDetails.put("decryptedPayload", decrypted);
+        paymentResponseDetails.put("params", params);
+        paymentResponseDetails.put("hmacInput", hmacInput);
+        paymentResponseDetails.put("computedHash", computedHash);
+        paymentResponseDetails.put("respHashFromBank", respHash);
+        paymentResponseDetails.put("hashValid", hashValid);
+        response.put("paymentResponse", paymentResponseDetails);
+
         if (!hashValid || !"Y".equalsIgnoreCase(paid)) {
             txn.setFinalStatus("FAILED");
             txn.setFailureReason(!hashValid ? "HASH_MISMATCH" : "BANK_DECLINED");
             pgTransactionRepository.save(txn);
             notifyMerchant(txn);
-            return Map.of("received", true, "status", txn.getFinalStatus());
-        }
 
-        // 3) PG -> Bank: verify, before trusting the callback
+            response.put("received", true);
+            response.put("finalStatus", txn.getFinalStatus());
+            response.put("failureReason", txn.getFailureReason());
+            response.put("verificationSkipped", true);
+            response.put("verificationSkippedReason",
+                    !hashValid ? "Payment response HMAC failed — verification not attempted" : "Bank declined payment (PAID != Y) — verification not attempted");
+            return response;
+        }
         String verHmacInput = String.join("|", pid, bid, prn, itc, amt);
         String verHash = HmacUtil.calculateHmac(verHmacInput, fedNet.getVerifyHmacKey());
         String verPlain = "Action.ShoppingMall.Login.Init=Y&BankId=" + fedNet.getBankId()
@@ -137,7 +155,14 @@ public class PgController {
         txn.setVerificationRequestEnc(verEnc);
         txn.setVerificationRequestAt(LocalDateTime.now());
 
-        // 4) Bank -> PG: verification response (server-to-server call to the mock bank)
+        Map<String, Object> verificationRequestDetails = new LinkedHashMap<>();
+        verificationRequestDetails.put("hmacInput", verHmacInput);
+        verificationRequestDetails.put("hash", verHash);
+        verificationRequestDetails.put("plainQueryString", verPlain);
+        verificationRequestDetails.put("iv", verIv);
+        verificationRequestDetails.put("enc", verEnc);
+        response.put("verificationRequest", verificationRequestDetails);
+
         Map<String, String> verifyBody = Map.of("enc", verEnc, "iv", verIv, "scenario", "SUCCESS");
         Map verifyResp = restTemplate.postForObject(MOCK_BANK_VERIFY_URL, verifyBody, Map.class);
         String bankVerEnc = (String) verifyResp.get("enc");
@@ -167,7 +192,17 @@ public class PgController {
         verResp.setReceivedAt(LocalDateTime.now());
         bankResponseRepository.save(verResp);
 
-        // 5) PG decides final status, only now
+        Map<String, Object> verificationResponseDetails = new LinkedHashMap<>();
+        verificationResponseDetails.put("encryptedPayload", bankVerEnc);
+        verificationResponseDetails.put("iv", bankVerIv);
+        verificationResponseDetails.put("decryptedPayload", verDecrypted);
+        verificationResponseDetails.put("params", verParams);
+        verificationResponseDetails.put("computedHash", verComputedHash);
+        verificationResponseDetails.put("respHashFromBank", verRespHash);
+        verificationResponseDetails.put("hashValid", verHashValid);
+        verificationResponseDetails.put("verStatus", verStatus);
+        response.put("verificationResponse", verificationResponseDetails);
+
         if (verHashValid && "S".equalsIgnoreCase(verStatus)) {
             txn.setFinalStatus("SUCCESS");
         } else {
@@ -176,12 +211,11 @@ public class PgController {
         }
         pgTransactionRepository.save(txn);
 
-        // 6) PG -> Merchant: notify with the final result
         notifyMerchant(txn);
 
-        Map<String, Object> response = new LinkedHashMap<>();
         response.put("received", true);
         response.put("finalStatus", txn.getFinalStatus());
+        response.put("failureReason", txn.getFailureReason());
         return response;
     }
 
@@ -196,7 +230,6 @@ public class PgController {
             txn.setMerchantNotifiedAt(LocalDateTime.now());
             pgTransactionRepository.save(txn);
         } catch (Exception e) {
-            // in production: retry/queue — logged here for visibility only
             System.err.println("Failed to notify merchant: " + e.getMessage());
         }
     }

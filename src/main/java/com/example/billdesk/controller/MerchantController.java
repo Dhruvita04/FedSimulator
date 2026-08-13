@@ -25,7 +25,7 @@ public class MerchantController {
 
     public static class CheckoutRequest { public String ITC, AMT; }
 
-    /** Customer clicks "buy" -> merchant's own backend calls the PG to start payment. */
+  
     @PostMapping("/checkout")
     public Map<String, Object> checkout(@RequestBody CheckoutRequest req) {
         String pid = "000" + ThreadLocalRandom.current().nextInt(100000, 999999);
@@ -55,7 +55,6 @@ public class MerchantController {
         return response;
     }
 
-    /** PG -> Merchant: this is the webhook. Only now does the merchant learn the outcome. */
     @PostMapping("/notify")
     public Map<String, String> notify(@RequestBody Map<String, String> payload) {
         merchantOrderRepository.findByPrn(payload.get("prn")).ifPresent(order -> {
